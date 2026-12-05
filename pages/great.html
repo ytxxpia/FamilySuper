@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>诗词名句</title>
+<!-- 本页设计为被嵌入使用：宽度自适应，比例锁死 16:9，居中留白 -->
+<style>
+* { -webkit-box-sizing: border-box; box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: #ffffff;
+  color: #111111;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 15px;
+  overflow: hidden;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+}
+
+/* 16:9 舞台：宽度铺满，高度由比例反推；容器更宽时按高度封顶 */
+#stage {
+  --s: 0.6;
+  position: relative;
+  width: min(100%, calc(100vh * 16 / 9));
+  width: min(100%, calc(100dvh * 16 / 9));
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
+  background: #ffffff;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+  -ms-flex-direction: column;
+  flex-direction: column;
+  padding: max(calc(var(--s) * 60px), 16px) max(calc(var(--s) * 96px), 20px) max(calc(var(--s) * 40px), 12px);
+}
+
+.quote {
+  -webkit-box-flex: 1;
+  -ms-flex: 1 1 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+  -ms-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity .13s linear;
+  -webkit-transition: opacity .13s linear;
+}
+.quote.swap { opacity: 0; }
+
+.line {
+  -webkit-box-flex: 0;
+  -ms-flex: none;
+  flex: none;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.34;
+  letter-spacing: .02em;
+  color: #111111;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+.line .ln {
+  display: block;
+  width: 100%;
+}
+.line.err {
+  font-size: clamp(16px, calc(var(--s) * 30px), 34px);
+  font-weight: 400;
+  color: #6f6f74;
+  letter-spacing: 0;
+}
+
+.src {
+  -webkit-box-flex: 0;
+  -ms-flex: none;
+  flex: none;
+  max-width: 100%;
+  margin: 0;
+  padding-top: max(calc(var(--s) * 30px), 8px);
+  font-size: clamp(12px, calc(var(--s) * 24px), 34px);
+  line-height: 1.4;
+  color: #6f6f74;
+  text-align: center;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div class="quote" id="quote">
+    <p class="line" id="line"></p>
+    <p class="src" id="src"></p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var API = 'https://api.shanhe.kim/API/诗词名句.php';
+  var PUNCT = '，。；！？、：,.!?;:';
+
+  var stage  = document.getElementById('stage');
+  var quote  = document.getElementById('quote');
+  var lineEl = document.getElementById('line');
+  var srcEl  = document.getElementById('src');
+
+  var curText = '';
+  var busy = false;
+  var first = true;
+
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  /* 以 1600px 宽为基准的缩放系数，供内边距与次要文字取尺寸 */
+  function applyScale() {
+    stage.style.setProperty('--s', ((stage.clientWidth || 0) / 1600).toFixed(4));
+  }
+
+  /* 视觉宽度：中文与全角标点按 1，西文按 0.56 */
+  function visualLen(s) {
+    var n = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      n += c > 0x2e80 ? 1 : (c === 32 ? 0.34 : 0.56);
+    }
+    return n;
+  }
+
+  /* 在标点处切句，保证断行落在句读之后 */
+  function splitClauses(s) {
+    var out = [], cur = '';
+    for (var i = 0; i < s.length; i++) {
+      cur += s[i];
+      if (PUNCT.indexOf(s[i]) >= 0) { out.push(cur); cur = ''; }
+    }
+    if (cur) out.push(cur);
+    return out.length ? out : [s];
+  }
+
+  /* 把句子分成 rows 行，最小化最长一行的宽度，使各行尽量齐平 */
+  function packMinMax(clauses, rows) {
+    var n = clauses.length;
+    if (rows >= n) return clauses.slice();
+
+    var w = [], i, j, k;
+    for (i = 0; i < n; i++) w.push(visualLen(clauses[i]));
+
+    var INF = 1e9, dp = [], cut = [];
+    for (k = 0; k <= rows; k++) {
+      var ra = [], rc = [];
+      for (i = 0; i <= n; i++) { ra.push(INF); rc.push(0); }
+      dp.push(ra); cut.push(rc);
+    }
+    dp[0][0] = 0;
+    for (k = 1; k <= rows; k++) {
+      for (i = 1; i <= n; i++) {
+        var sum = 0;
+        for (j = i - 1; j >= 0; j--) {
+          sum += w[j];
+          if (sum >= dp[k][i]) break;
+          var val = Math.max(dp[k - 1][j], sum);
+          if (val < dp[k][i]) { dp[k][i] = val; cut[k][i] = j; }
+        }
+      }
+    }
+
+    var fallen = (dp[rows][n] >= INF);
+    if (!fallen) {
+      var out = [], pos = n;
+      for (k = rows; k >= 1; k--) {
+        var j2 = cut[k][pos];
+        out.unshift(clauses.slice(j2, pos).join(''));
+        pos = j2;
+        if (pos <= 0) break;
+      }
+      if (pos <= 0 && out.length === rows) return out;
+    }
+
+    /* 兜底：按句数均分 */
+    var per = Math.ceil(n / rows), o2 = [];
+    for (i = 0; i < n; i += per) o2.push(clauses.slice(i, i + per).join(''));
+    return o2;
+  }
+
+  /* 按可用宽高决定行数与每行内容 */
+  function layoutLines(text, availW, availH) {
+    var L = visualLen(text);
+    var CW = 1.02;    /* 单字宽 / 字号 */
+    var LH = 1.34;    /* 行高 / 字号 */
+    var FILL = 0.86;  /* 文字块最多占可用高度 */
+
+    var rows = L <= 10 ? 1 : 2;
+    if (rows === 2) {
+      var per2 = Math.ceil(L / 2);
+      var f2 = Math.min(availW / (per2 * CW), availH * FILL / (2 * LH));
+      if (f2 < availH * 0.13) rows = 3;
+    }
+
+    var clauses = splitClauses(text);
+    var lines;
+    if (clauses.length === 1) {
+      lines = clauses;
+    } else if (clauses.length >= rows) {
+      lines = packMinMax(clauses, rows);
+    } else {
+      lines = clauses;
+    }
+    return lines;
+  }
+
+  function paint(lines) {
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < lines.length; i++) {
+      var sp = document.createElement('span');
+      sp.className = 'ln';
+      sp.textContent = lines[i];
+      frag.appendChild(sp);
+    }
+    lineEl.textContent = '';
+    lineEl.appendChild(frag);
+  }
+
+  /* 自适应字号：出处与正文取同一字号；按标点分行，逐行铺满宽度，再限高防溢出 */
+  function fit() {
+    if (lineEl.classList.contains('err') || !curText) return;
+    var availW = quote.clientWidth;
+    var totalH = quote.clientHeight;
+    if (availW <= 0 || totalH <= 0) return;
+
+    var CW = 1.02, LH = 1.34, FILL = 0.86;
+    var lines = [], size = 0, prev = -1, maxLen, pass, i;
+
+    /* 出处与正文同号，而出处高度又反过来影响正文可用高度，故迭代数次至稳定 */
+    for (pass = 0; pass < 5; pass++) {
+      var availH = totalH - (srcEl.offsetHeight || 0);
+      if (availH <= 0) break;
+
+      lines = layoutLines(curText, availW, availH);
+      paint(lines);
+
+      maxLen = 0;
+      for (i = 0; i < lines.length; i++) {
+        var len = visualLen(lines[i]);
+        if (len > maxLen) maxLen = len;
+      }
+      if (maxLen <= 0) return;
+
+      size = Math.min(availW / (maxLen * CW), availH * FILL / (lines.length * LH));
+      size = Math.max(10, Math.floor(size));
+      srcEl.style.fontSize = size + 'px';
+      lineEl.style.fontSize = size + 'px';
+      if (size === prev) break;
+      prev = size;
+    }
+
+    /* 兜底：字体度量与估算有偏差时，二分收缩到不溢出为止，正文与出处同步收缩 */
+    var keep = size;
+    if (lineEl.offsetHeight + (srcEl.offsetHeight || 0) > totalH + 1) {
+      var lo = 8, hi = size;
+      for (var k = 0; k < 20; k++) {
+        var mid = (lo + hi) / 2;
+        srcEl.style.fontSize = mid + 'px';
+        lineEl.style.fontSize = mid + 'px';
+        if (lineEl.offsetHeight + srcEl.offsetHeight <= totalH + 1) { lo = mid; } else { hi = mid; }
+      }
+      keep = Math.max(8, Math.floor(lo));
+      srcEl.style.fontSize = keep + 'px';
+      lineEl.style.fontSize = keep + 'px';
+    }
+  }
+
+  function cleanFrom(s) {
+    return String(s || '').trim().replace(/^《+/, '').replace(/》+$/, '');
+  }
+
+  function fmtSrc(d) {
+    var who = String(d.from_who || '').trim();
+    var from = cleanFrom(d.from);
+    var body = who + (from ? '《' + from + '》' : '');
+    return body ? '—— ' + body : '';
+  }
+
+  function render(d) {
+    lineEl.classList.remove('err');
+    curText = String(d.content || '').trim();
+    var s = fmtSrc(d);
+    srcEl.textContent = s;
+    srcEl.style.display = s ? '' : 'none';
+    fit();
+  }
+
+  function renderErr() {
+    curText = '';
+    lineEl.classList.add('err');
+    lineEl.textContent = '暂无法读取';
+    srcEl.style.display = '';
+    srcEl.textContent = '点击重试';
+  }
+
+  function fetchOne() {
+    return fetch(API, { cache: 'no-store', mode: 'cors' }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (d) {
+      if (!d || d.code !== 200 || !d.content) throw new Error('bad payload');
+      return d;
+    });
+  }
+
+  function next() {
+    if (busy) return;
+    busy = true;
+
+    fetchOne().then(function (d) {
+      if (first) { render(d); first = false; return; }
+      quote.classList.add('swap');
+      return sleep(130).then(function () {
+        render(d);
+        void quote.offsetWidth;
+        quote.classList.remove('swap');
+      });
+    })['catch'](function () {
+      if (first) { renderErr(); first = false; return; }
+      quote.classList.add('swap');
+      return sleep(130).then(function () {
+        renderErr();
+        void quote.offsetWidth;
+        quote.classList.remove('swap');
+      });
+    }).then(function () {
+      busy = false;
+    });
+  }
+
+  /* 点击舞台任意处换一句 */
+  stage.addEventListener('click', function () {
+    next();
+  });
+
+  window.addEventListener('resize', function () { applyScale(); fit(); });
+  if (window.ResizeObserver) {
+    new ResizeObserver(function () { applyScale(); fit(); }).observe(stage);
+  }
+
+  applyScale();
+  next();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { fit(); })['catch'](function () {});
+  }
+})();
+</script>
+</body>
+</html>
