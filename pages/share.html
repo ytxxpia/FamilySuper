@@ -1,0 +1,500 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>text-receive</title>
+<style>
+* { -webkit-box-sizing: border-box; box-sizing: border-box; }
+html, body { height: 100%; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: #ffffff;
+  color: #111111;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-size: 15px;
+}
+#app {
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 18px 16px;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+  -ms-flex-direction: column;
+  flex-direction: column;
+}
+#mask {
+  height: 46px;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1;
+}
+#mask span {
+  display: block;
+  min-width: 15px;
+  margin: 0 9px;
+  text-align: center;
+  -webkit-transition: color .12s;
+  transition: color .12s;
+}
+#mask span.empty { color: #d4d4d6; }
+#keys {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  gap: 8px;
+}
+#keys button {
+  -webkit-box-flex: 1;
+  -ms-flex: 1 1 0px;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: #f4f4f5;
+  color: #111111;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-transition: background .12s;
+  transition: background .12s;
+}
+#keys button:hover { background: #ededef; }
+#keys button:active { background: #e4e4e7; }
+#keys button.k-reset { font-size: 15px; }
+#accept {
+  margin-top: 12px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: #111111;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-transition: background .12s;
+  transition: background .12s;
+}
+#accept:hover { background: #262626; }
+#accept:active { background: #333333; }
+#accept.loading { color: transparent; }
+#accept.loading::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  -webkit-animation: tr-spin .7s linear infinite;
+  animation: tr-spin .7s linear infinite;
+}
+@-webkit-keyframes tr-spin { to { -webkit-transform: rotate(360deg); } }
+@keyframes tr-spin { to { transform: rotate(360deg); } }
+#box {
+  -webkit-box-flex: 1;
+  -ms-flex: 1 1 auto;
+  flex: 1 1 auto;
+  min-height: 88px;
+  margin-top: 12px;
+  padding: 15px 16px;
+  border-radius: 14px;
+  background: #f6f6f7;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#text {
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: #222222;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  padding: 10px 16px;
+  border-radius: 11px;
+  background: #111111;
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  max-width: 88%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  pointer-events: none;
+  -webkit-transform: translateX(-50%) translateY(8px);
+  transform: translateX(-50%) translateY(8px);
+  -webkit-transition: opacity .18s, -webkit-transform .18s;
+  transition: opacity .18s, transform .18s;
+}
+#toast.on {
+  opacity: .95;
+  -webkit-transform: translateX(-50%) translateY(0);
+  transform: translateX(-50%) translateY(0);
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="mask"><span class="empty"></span><span class="empty"></span><span class="empty"></span><span class="empty"></span></div>
+  <div id="keys">
+    <button type="button" data-k="1">1</button>
+    <button type="button" data-k="2">2</button>
+    <button type="button" data-k="3">3</button>
+    <button type="button" data-k="4">4</button>
+    <button type="button" class="k-reset" data-k="reset">复位</button>
+  </div>
+  <button type="button" id="accept">接受</button>
+  <div id="box"><div id="text"></div></div>
+</div>
+
+<div id="toast"></div>
+
+<script type="text/javascript">
+(function () {
+  "use strict";
+
+  var LEN = 4;
+
+  var MQTT_SRC = [
+    "https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js",
+    "https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js"
+  ];
+
+  var BROKER_URLS = [
+    "wss://broker-cn.emqx.io:8084/mqtt",
+    "ws://broker-cn.emqx.io:8083/mqtt"
+  ];
+
+  var code = [];
+  var revealUntil = [];
+  var revealGen = 0;
+  var client = null;
+  var loading = false;
+  var gotContent = false;
+  var toastTimer = null;
+  var mqttLoading = false;
+  var mqttQueue = [];
+
+  function el(id) { return document.getElementById(id); }
+
+  function listenEvent(target, type, handler) {
+    if (!target) { return; }
+    if (target.addEventListener) { target.addEventListener(type, handler, false); }
+    else if (target.attachEvent) { target.attachEvent("on" + type, handler); }
+    else { target["on" + type] = handler; }
+  }
+
+  function toast(msg) {
+    var t = el("toast");
+    if (!t) { return; }
+    t.innerHTML = "";
+    t.appendChild(document.createTextNode(msg));
+    t.className = "on";
+    if (toastTimer) { clearTimeout(toastTimer); }
+    toastTimer = setTimeout(function () {
+      t.className = "";
+      toastTimer = null;
+    }, 1800);
+  }
+
+  /* ---------- 输入板块 ---------- */
+
+  function setTxt(node, s) {
+    node.innerHTML = "";
+    node.appendChild(document.createTextNode(s));
+  }
+
+  function renderMask() {
+    var spans = el("mask").getElementsByTagName("span");
+    var now = Date.now();
+    for (var i = 0; i < LEN; i++) {
+      if (!spans[i]) { continue; }
+      if (i < code.length) {
+        if (revealUntil[i] && now < revealUntil[i]) {
+          setTxt(spans[i], code[i]);
+          spans[i].className = "";
+        } else {
+          setTxt(spans[i], "*");
+          spans[i].className = "";
+        }
+      } else {
+        setTxt(spans[i], "\u00b7");
+        spans[i].className = "empty";
+      }
+    }
+  }
+
+  function pushKey(d) {
+    if (code.length >= LEN) { toast("\u5df2\u6ee1 4 \u4f4d"); return; }
+    var idx = code.length;
+    var g = revealGen;
+    code.push(d);
+    revealUntil[idx] = Date.now() + 1000;
+    setTimeout(function () {
+      if (g !== revealGen) { return; }
+      revealUntil[idx] = 0;
+      renderMask();
+    }, 1000);
+    renderMask();
+  }
+
+  function resetKey() {
+    revealGen++;
+    while (code.length) { code.pop(); }
+    revealUntil = [];
+    renderMask();
+  }
+
+  (function bindKeys() {
+    var btns = el("keys").getElementsByTagName("button");
+    for (var i = 0; i < btns.length; i++) {
+      (function (btn) {
+        listenEvent(btn, "click", function () {
+          var k = btn.getAttribute("data-k");
+          if (k === "reset") { resetKey(); }
+          else { pushKey(k); }
+        });
+      })(btns[i]);
+    }
+  })();
+
+  /* ---------- 显示区 ---------- */
+
+  function appendText(s) {
+    var t = el("text");
+    if (t.textContent) { t.appendChild(document.createTextNode("\n")); }
+    t.appendChild(document.createTextNode(s));
+    var box = el("box");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function stripHead(s) {
+    var i = s.indexOf("***/");
+    return i >= 0 ? s.slice(i + 4) : s;
+  }
+
+  function fallbackCopy(s) {
+    var ta = document.createElement("textarea");
+    ta.value = s;
+    ta.setAttribute("readonly", "readonly");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    ta.style.top = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    toast(ok ? "\u5df2\u590d\u5236" : "\u590d\u5236\u5931\u8d25");
+  }
+
+  function copyBox() {
+    var s = el("text").textContent;
+    if (!s) { toast("\u6682\u65e0\u5185\u5bb9"); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(s).then(function () {
+        toast("\u5df2\u590d\u5236");
+      }, function () {
+        fallbackCopy(s);
+      });
+    } else {
+      fallbackCopy(s);
+    }
+  }
+
+  listenEvent(el("box"), "click", copyBox);
+
+  /* ---------- 父页面消息 ---------- */
+
+  function onParentMessage(e) {
+    var d = e && (e.data !== undefined ? e.data : (window.event ? window.event.data : null));
+    if (typeof d !== "string" || !d) { return; }
+    appendText(stripHead(d));
+  }
+
+  listenEvent(window, "message", onParentMessage);
+
+  /* ---------- 接受 / 接收 ---------- */
+
+  el("accept").onclick = acceptButton;
+
+  function acceptButton() {
+    if (loading) { return; }
+    if (code.length < LEN) {
+      toast("\u8bf7\u5148\u8f93\u5165 4 \u4f4d\u6536\u4ef6\u7801");
+      return;
+    }
+    setLoading(true);
+    loadMqtt(function (ok) {
+      if (!ok) {
+        setLoading(false);
+        toast("\u63a5\u6536\u7ec4\u4ef6\u52a0\u8f7d\u5931\u8d25");
+        return;
+      }
+      connectBroker(code.join(""));
+    });
+  }
+
+  function setLoading(on) {
+    loading = on;
+    var b = el("accept");
+    b.className = on ? "loading" : "";
+    b.disabled = false;
+  }
+
+  function loadMqtt(cb) {
+    if (window.mqtt) { cb(true); return; }
+    mqttQueue.push(cb);
+    if (mqttLoading) { return; }
+    mqttLoading = true;
+    var i = 0;
+
+    function finish(ok) {
+      mqttLoading = false;
+      var q = mqttQueue;
+      mqttQueue = [];
+      for (var j = 0; j < q.length; j++) {
+        try { q[j](ok); } catch (e) {}
+      }
+    }
+
+    function next() {
+      if (i >= MQTT_SRC.length) { finish(false); return; }
+      var s = document.createElement("script");
+      s.type = "text/javascript";
+      s.src = MQTT_SRC[i++];
+      s.onload = function () { if (window.mqtt) { finish(true); } else { next(); } };
+      s.onerror = function () { next(); };
+      var head = document.getElementsByTagName("head")[0] || document.body;
+      head.appendChild(s);
+    }
+
+    next();
+  }
+
+  function disconnect() {
+    if (client) {
+      try { client.end(true); } catch (e) {}
+      client = null;
+    }
+  }
+
+  function connectBroker(topic) {
+    disconnect();
+    gotContent = false;
+    var idx = 0;
+    var done = false;
+
+    function next() {
+      if (done) { return; }
+      if (idx >= BROKER_URLS.length) {
+        done = true;
+        setLoading(false);
+        toast("\u8fde\u63a5\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5");
+        return;
+      }
+      var url = BROKER_URLS[idx++];
+      var cid = "rcv_" + Math.random().toString(16).slice(2, 10) + Date.now().toString(36);
+      var c;
+      try {
+        c = window.mqtt.connect(url, {
+          clientId: cid,
+          connectTimeout: 8000,
+          reconnectPeriod: 0,
+          clean: true,
+          protocolVersion: 4
+        });
+      } catch (e) { next(); return; }
+      client = c;
+
+      var linked = false;
+
+      c.on("connect", function () {
+        linked = true;
+        done = true;
+        c.subscribe(topic, { qos: 0 }, function () {});
+      });
+
+      c.on("message", function (t, payload) {
+        var s = "";
+        try { s = payload ? payload.toString() : ""; } catch (e) { s = ""; }
+        if (!s) { return; }
+        if (s === "@??") {
+          c.publish(topic, "[OPEN_TEXT]", { qos: 0 });
+          return;
+        }
+        if (s === "[OPEN_TEXT]") { return; }
+        appendText(s);
+        if (!gotContent) {
+          gotContent = true;
+          setLoading(false);
+        }
+      });
+
+      c.on("error", function () {
+        if (!linked) { advance(); }
+      });
+
+      c.on("close", function () {
+        if (!linked) { advance(); }
+      });
+
+      function advance() {
+        if (done) { return; }
+        try { c.end(true); } catch (e) {}
+        if (client === c) { client = null; }
+        next();
+      }
+    }
+
+    next();
+  }
+
+  /* ---------- 初始化 ---------- */
+
+  renderMask();
+
+  if (typeof window.mqtt === "undefined") {
+    loadMqtt(function () {});
+  }
+})();
+</script>
+
+</body>
+</html>
