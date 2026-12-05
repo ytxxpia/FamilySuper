@@ -1,0 +1,969 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>text-read</title>
+<link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+<style type="text/css">
+body { margin:0; padding:0; background:#eef0f1; font-family:Arial, "Microsoft YaHei", "SimSun", sans-serif; }
+
+#head {
+  background:#f2f3f4;
+  background:-webkit-linear-gradient(top, #fbfcfd 0%, #e6e8ea 100%);
+  background:linear-gradient(to bottom, #fbfcfd 0%, #e6e8ea 100%);
+  border-bottom:1px solid #b9bdbf;
+  box-shadow:0 1px 3px rgba(0,0,0,.15);
+}
+
+#menubar { padding:5px 8px 4px 8px; }
+
+.ico {
+  display:inline-block;
+  width:30px;
+  height:28px;
+  line-height:28px;
+  text-align:center;
+  color:#000000;
+  cursor:pointer;
+  margin-right:2px;
+  border-radius:3px;
+  vertical-align:middle;
+}
+.ico .material-icons { font-size:20px; vertical-align:middle; color:#000000; }
+.ico:hover { background:#dde1e4; box-shadow:inset 0 1px 0 #ffffff; }
+.ico:active { background:#cfd4d7; }
+
+.devpanel {
+  display:none;
+  padding:7px 10px 9px 10px;
+  background:#f7f8f9;
+  background:-webkit-linear-gradient(top, #fafbfb 0%, #eceeef 100%);
+  background:linear-gradient(to bottom, #fafbfb 0%, #eceeef 100%);
+  border-top:1px solid #ffffff;
+}
+.devpanel.on { display:block; }
+
+.devrow { line-height:20px; }
+.devlabel { display:inline-block; color:#222222; font-size:13px; vertical-align:middle; margin-right:12px; }
+
+.switch {
+  display:inline-block;
+  width:40px;
+  height:18px;
+  border-radius:10px;
+  background:#c4c8cb;
+  position:relative;
+  vertical-align:middle;
+  cursor:pointer;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.35), 0 1px 0 #ffffff;
+}
+.switch.on { background:#37836a; }
+.switch .knob {
+  position:absolute;
+  top:2px;
+  left:2px;
+  width:14px;
+  height:14px;
+  border-radius:8px;
+  background:#ffffff;
+  background:-webkit-linear-gradient(top, #ffffff 0%, #dfe1e3 100%);
+  box-shadow:0 1px 2px rgba(0,0,0,.35);
+}
+.switch.on .knob { left:24px; }
+
+.devtools {
+  display:none;
+  margin-top:9px;
+  padding-top:9px;
+  border-top:1px dashed #c2c6c9;
+}
+.devtools.on { display:block; }
+
+.testbtn {
+  display:inline-block;
+  padding:4px 14px;
+  margin-right:6px;
+  font-size:13px;
+  color:#1c1c1c;
+  background:#f2f3f4;
+  background:-webkit-linear-gradient(top, #fefefe 0%, #e3e5e7 100%);
+  background:linear-gradient(to bottom, #fefefe 0%, #e3e5e7 100%);
+  border:1px solid #a9adb0;
+  border-radius:3px;
+  cursor:pointer;
+  box-shadow:inset 0 1px 0 #ffffff, 0 1px 1px rgba(0,0,0,.12);
+}
+.testbtn:hover { background:-webkit-linear-gradient(top, #ffffff 0%, #eceef0 100%); background:linear-gradient(to bottom, #ffffff 0%, #eceef0 100%); }
+.testbtn:active { box-shadow:inset 0 1px 3px rgba(0,0,0,.25); }
+
+.divider {
+  height:0;
+  line-height:0;
+  font-size:0;
+  border-top:1px solid #a8acaf;
+  border-bottom:1px solid #ffffff;
+}
+
+#view {
+  min-height:60px;
+  background:#fdfdfe;
+  background:-webkit-linear-gradient(top, #f4f5f6 0%, #ffffff 60px);
+  background:linear-gradient(to bottom, #f4f5f6 0%, #ffffff 60px);
+}
+#view pre {
+  margin:10px;
+  font-family:"Courier New", Courier, monospace;
+  font-size:13px;
+  white-space:pre-wrap;
+  word-wrap:break-word;
+  overflow-wrap:break-word;
+  -ms-word-break:break-all;
+  word-break:break-word;
+}
+
+#mask {
+  display:none;
+  position:fixed;
+  left:0;
+  top:0;
+  width:100%;
+  height:100%;
+  background:rgba(24,26,28,.45);
+  z-index:900;
+}
+#mask.on { display:block; }
+
+#sharebox {
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:92%;
+  max-width:460px;
+  -webkit-transform:translate(-50%,-50%);
+  -ms-transform:translate(-50%,-50%);
+  transform:translate(-50%,-50%);
+  background:#f2f3f4;
+  border:1px solid #9fa4a7;
+  border-radius:5px;
+  box-shadow:0 6px 20px rgba(0,0,0,.35);
+  overflow:hidden;
+}
+
+#sharebar {
+  padding:4px 6px 3px 6px;
+  background:#f2f3f4;
+  background:-webkit-linear-gradient(top, #fbfcfd 0%, #e6e8ea 100%);
+  background:linear-gradient(to bottom, #fbfcfd 0%, #e6e8ea 100%);
+}
+
+#sharebody {
+  padding:9px 10px 10px 10px;
+  background:#fdfdfe;
+  background:-webkit-linear-gradient(top, #f4f5f6 0%, #ffffff 60px);
+  background:linear-gradient(to bottom, #f4f5f6 0%, #ffffff 60px);
+}
+
+#shareText {
+  display:block;
+  width:100%;
+  height:148px;
+  box-sizing:border-box;
+  margin:0 0 7px 0;
+  padding:7px 8px;
+  border:1px solid #a8acaf;
+  border-radius:2px;
+  background:#ffffff;
+  color:#111111;
+  font-family:"Courier New", Courier, monospace;
+  font-size:13px;
+  line-height:1.6;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.14);
+  resize:none;
+  outline:none;
+}
+
+#sharestate { height:16px; line-height:16px; }
+#sdot {
+  display:inline-block;
+  width:7px;
+  height:7px;
+  margin-right:6px;
+  border-radius:4px;
+  background:#c4c8cb;
+  vertical-align:middle;
+}
+#shint { font-size:12px; color:#8a8f92; vertical-align:middle; }
+
+#sharepad {
+  display:none;
+  margin-top:8px;
+  padding-top:8px;
+  border-top:1px dashed #c2c6c9;
+}
+#sharepad.on { display:block; }
+
+#codeView {
+  min-height:26px;
+  line-height:26px;
+  font-family:Arial, Helvetica, "Microsoft YaHei", sans-serif;
+  font-size:19px;
+  letter-spacing:6px;
+  color:#222222;
+  border:0;
+  background:transparent;
+  padding:0;
+}
+
+#pad {
+  margin:4px 0 8px 0;
+  display:-webkit-box;
+  display:-webkit-flex;
+  display:-ms-flexbox;
+  display:flex;
+  -webkit-flex-wrap:nowrap;
+  -ms-flex-wrap:nowrap;
+  flex-wrap:nowrap;
+}
+
+.key {
+  -webkit-box-flex:1;
+  -webkit-flex:1 1 0;
+  -ms-flex:1 1 0;
+  flex:1 1 0;
+  -webkit-box-sizing:border-box;
+  box-sizing:border-box;
+  width:auto;
+  min-width:0;
+  height:44px;
+  line-height:44px;
+  margin:0;
+  text-align:center;
+  font-family:Arial, Helvetica, "Microsoft YaHei", sans-serif;
+  font-size:19px;
+  color:#1c1c1c;
+  background:#f2f3f4;
+  background:-webkit-linear-gradient(top, #fefefe 0%, #e3e5e7 100%);
+  background:linear-gradient(to bottom, #fefefe 0%, #e3e5e7 100%);
+  border:1px solid #a9adb0;
+  border-radius:4px;
+  cursor:pointer;
+  box-shadow:inset 0 1px 0 #ffffff, 0 1px 1px rgba(0,0,0,.12);
+  -webkit-user-select:none; -moz-user-select:none; -ms-user-select:none; user-select:none;
+}
+.key + .key { margin-left:6px; }
+.key:active { box-shadow:inset 0 1px 3px rgba(0,0,0,.25); }
+
+.padact {
+  display:inline-block;
+  width:46px;
+  height:32px;
+  line-height:32px;
+  margin-right:8px;
+  text-align:center;
+  color:#1c1c1c;
+  background:#f2f3f4;
+  background:-webkit-linear-gradient(top, #fefefe 0%, #e3e5e7 100%);
+  background:linear-gradient(to bottom, #fefefe 0%, #e3e5e7 100%);
+  border:1px solid #a9adb0;
+  border-radius:4px;
+  cursor:pointer;
+  box-shadow:inset 0 1px 0 #ffffff, 0 1px 1px rgba(0,0,0,.12);
+  vertical-align:middle;
+}
+.padact .material-icons { font-size:18px; color:#1c1c1c; vertical-align:middle; }
+.padact:active { box-shadow:inset 0 1px 3px rgba(0,0,0,.25); }
+</style>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script type="text/javascript">
+if (typeof marked === "undefined") {
+  document.write("<scr" + "ipt type=\"text/javascript\" src=\"https://gcore.jsdelivr.net/npm/marked/marked.min.js\"><\/scr" + "ipt>");
+}
+</script>
+<script type="text/javascript">
+if (typeof marked === "undefined") {
+  document.write("<scr" + "ipt type=\"text/javascript\" src=\"https://cdn.staticfile.net/marked/4.3.0/marked.min.js\"><\/scr" + "ipt>");
+}
+</script>
+<script type="text/javascript" src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script type="text/javascript">
+if (typeof mqtt === "undefined") {
+  document.write("<scr" + "ipt type=\"text/javascript\" src=\"https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js\"><\/scr" + "ipt>");
+}
+</script>
+<script type="text/javascript">
+if (typeof mqtt === "undefined") {
+  document.write("<scr" + "ipt type=\"text/javascript\" src=\"https://cdn.staticfile.net/mqtt/5.10.1/mqtt.min.js\"><\/scr" + "ipt>");
+}
+</script>
+</head>
+<body topmargin="0" leftmargin="0" marginwidth="0" marginheight="0">
+
+<div id="head">
+<div id="menubar">
+<span class="ico" id="icoRefresh" title="刷新" onclick="refreshCurrent()"><span class="material-icons">refresh</span></span>
+<span class="ico" id="icoView" title="查看链接或消息" onclick="showLink()"><span class="material-icons">visibility</span></span>
+<span class="ico" id="icoCopy" title="复制全文" onclick="copyAll()"><span class="material-icons">content_copy</span></span>
+<span class="ico" id="icoShare" title="分享" onclick="openShare()"><span class="material-icons">share</span></span>
+<span class="ico" id="icoGear" title="设置" onclick="toggleDevPanel()"><span class="material-icons">settings</span></span>
+</div>
+<div id="devpanel" class="devpanel">
+<div class="devrow">
+<span class="devlabel">开发者选项</span>
+<span id="devswitch" class="switch" title="拨片开关" onclick="toggleDevSwitch()"><span class="knob"></span></span>
+</div>
+<div id="devtools" class="devtools">
+<span class="testbtn" onclick="sendTestText()">测试纯文本</span>
+<span class="testbtn" onclick="sendTestMarkdown()">测试 Markdown</span>
+<span class="testbtn" onclick="sendTestPicture()">测试图片</span>
+</div>
+</div>
+<div class="divider"></div>
+</div>
+
+<div id="view"></div>
+
+<div id="mask">
+<div id="sharebox">
+<div id="sharebar">
+<span class="ico" id="shareSendIcon" title="系统分享" onclick="systemShare()"><span class="material-icons">share</span></span>
+<span class="ico" id="shareCodeIcon" title="收件码分享" onclick="togglePad()"><span class="material-icons">vpn_key</span></span>
+<span class="ico" id="shareCloseIcon" title="关闭" onclick="closeShare()"><span class="material-icons">close</span></span>
+</div>
+<div class="divider"></div>
+<div id="sharebody">
+<textarea id="shareText" readonly="readonly" spellcheck="false" rows="7" cols="40"></textarea>
+<div id="sharestate"><span id="sdot"></span><span id="shint"></span></div>
+<div id="sharepad">
+<div id="codeView"></div>
+<div id="pad">
+<div class="key" id="k1" onclick="pushDigit('1')">1</div>
+<div class="key" id="k2" onclick="pushDigit('2')">2</div>
+<div class="key" id="k3" onclick="pushDigit('3')">3</div>
+<div class="key" id="k4" onclick="pushDigit('4')">4</div>
+</div>
+<div id="padBar">
+<span class="padact" id="delBtn" title="删除" onclick="backspace()"><span class="material-icons">backspace</span></span>
+<span class="padact" id="sendBtn" title="发送" onclick="doSend()"><span class="material-icons">send</span></span>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<script type="text/javascript">
+var messageRaw = "";
+var pictureFrame = null;
+var devPanelOpen = false;
+var devSwitchOn = false;
+
+var MQTT_URLS = ["wss://broker-cn.emqx.io:8084/mqtt", "ws://broker-cn.emqx.io:8083/mqtt"];
+var OPEN_FLAG = "[OPEN_TEXT]";
+var ASK_FLAG = "@??";
+var client = null;
+var waitTimer = null;
+var codeChars = [];
+var CODE_MAX = 4;
+
+function el(id) {
+  return document.getElementById(id);
+}
+
+function getView() {
+  return document.getElementById("view");
+}
+
+function trimSpace(value) {
+  return String(value).replace(/^\s+|\s+$/g, "");
+}
+
+function setClass(id, name) {
+  var element = document.getElementById(id);
+  if (element) {
+    element.className = name;
+  }
+}
+
+function fitPictureFrame() {
+  if (!pictureFrame) {
+    return;
+  }
+  var height = 0;
+  if (document.documentElement && document.documentElement.clientHeight) {
+    height = document.documentElement.clientHeight;
+  } else if (document.body && document.body.clientHeight) {
+    height = document.body.clientHeight;
+  }
+  var head = document.getElementById("head");
+  if (head && head.offsetHeight) {
+    height = height - head.offsetHeight;
+  }
+  if (height < 120) {
+    height = 120;
+  }
+  pictureFrame.setAttribute("height", height);
+}
+
+function showPlainText(text) {
+  var view = getView();
+  if (!view) {
+    return;
+  }
+  pictureFrame = null;
+  view.innerHTML = "";
+  var block = document.createElement("pre");
+  block.appendChild(document.createTextNode(text));
+  view.appendChild(block);
+}
+
+function showMarkdown(text) {
+  var view = getView();
+  if (!view) {
+    return;
+  }
+  pictureFrame = null;
+  view.innerHTML = "";
+  var html = "";
+  if (typeof window.marked !== "undefined" && window.marked !== null) {
+    if (typeof window.marked.parse === "function") {
+      html = window.marked.parse(text);
+    } else if (typeof window.marked === "function") {
+      html = window.marked(text);
+    }
+  }
+  if (html !== "") {
+    var box = document.createElement("div");
+    box.innerHTML = html;
+    view.appendChild(box);
+  } else {
+    var fallback = document.createElement("pre");
+    fallback.appendChild(document.createTextNode(text));
+    view.appendChild(fallback);
+  }
+}
+
+function showPicture(url) {
+  var view = getView();
+  if (!view) {
+    return;
+  }
+  url = trimSpace(url);
+  if (url === "") {
+    return;
+  }
+  view.innerHTML = "";
+  var frame = document.createElement("iframe");
+  frame.setAttribute("frameborder", "0");
+  frame.setAttribute("scrolling", "no");
+  frame.setAttribute("width", "100%");
+  frame.setAttribute("src", url);
+  view.appendChild(frame);
+  pictureFrame = frame;
+  fitPictureFrame();
+}
+
+function readMessage(data) {
+  var split = data.indexOf("***/");
+  if (split < 0) {
+    return;
+  }
+  var typeText = trimSpace(data.substring(0, split)).toLowerCase();
+  var body = data.substring(split + 4);
+  if (typeText === "t") {
+    showPlainText(body);
+  } else if (typeText === "m") {
+    showMarkdown(body);
+  } else if (typeText === "p") {
+    showPicture(body);
+  }
+}
+
+function stripHead(data) {
+  var cut = data.indexOf("***/");
+  if (cut >= 0) {
+    return data.substring(cut + 4);
+  }
+  return data;
+}
+
+function recordIncoming(data) {
+  var box = el("shareText");
+  if (!box) {
+    return;
+  }
+  var body = stripHead(data);
+  if (box.value !== "") {
+    box.value = box.value + "\n";
+  }
+  box.value = box.value + body;
+  box.scrollTop = box.scrollHeight;
+}
+
+function onMessage(event) {
+  if (!event && typeof window.event !== "undefined") {
+    event = window.event;
+  }
+  if (!event) {
+    return;
+  }
+  if (typeof event.data !== "string") {
+    return;
+  }
+  messageRaw = event.data;
+  recordIncoming(event.data);
+  readMessage(event.data);
+}
+
+function refreshCurrent() {
+  if (messageRaw === "") {
+    return;
+  }
+  readMessage(messageRaw);
+}
+
+function showLink() {
+  if (messageRaw === "") {
+    window.alert("尚未收到任何消息");
+    return;
+  }
+  var split = messageRaw.indexOf("***/");
+  var typeText = "";
+  if (split >= 0) {
+    typeText = trimSpace(messageRaw.substring(0, split)).toLowerCase();
+  }
+  if (typeText === "p") {
+    window.alert(trimSpace(messageRaw.substring(split + 4)));
+  } else {
+    window.alert(messageRaw);
+  }
+}
+
+function collectText() {
+  if (pictureFrame) {
+    return pictureFrame.getAttribute("src") || "";
+  }
+  var view = getView();
+  if (!view) {
+    return "";
+  }
+  if (typeof view.innerText === "string" && view.innerText !== "") {
+    return view.innerText;
+  }
+  return view.textContent || "";
+}
+
+function copyDone() {
+  window.alert("已复制当前内容");
+}
+
+function copyBySelect(text) {
+  var box = document.createElement("textarea");
+  box.setAttribute("style", "position:fixed;left:-9999px;top:0;");
+  box.appendChild(document.createTextNode(text));
+  document.body.appendChild(box);
+  box.select();
+  try {
+    box.setSelectionRange(0, text.length);
+  } catch (e) {
+    box.select();
+  }
+  var ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch (err) {
+    ok = false;
+  }
+  document.body.removeChild(box);
+  if (ok) {
+    copyDone();
+  } else {
+    window.alert(text);
+  }
+}
+
+function copyAll() {
+  var text = collectText();
+  if (text === "") {
+    window.alert("当前没有可复制的内容");
+    return;
+  }
+  if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    navigator.clipboard.writeText(text).then(copyDone, function () { copyBySelect(text); });
+  } else {
+    copyBySelect(text);
+  }
+}
+
+function toggleDevPanel() {
+  devPanelOpen = !devPanelOpen;
+  setClass("devpanel", devPanelOpen ? "devpanel on" : "devpanel");
+  fitPictureFrame();
+}
+
+function toggleDevSwitch() {
+  devSwitchOn = !devSwitchOn;
+  setClass("devswitch", devSwitchOn ? "switch on" : "switch");
+  setClass("devtools", devSwitchOn ? "devtools on" : "devtools");
+  fitPictureFrame();
+}
+
+var TEST_TEXT = "这是一个测试内容，正常查看内容请重新加载本模块，为了避免出现此问题，请注意非开发者不要启用开发者选项";
+var TEST_MARKDOWN = "# 这是一个测试内容\n\n正常查看内容请 **重新加载本模块**。\n\n> 为了避免出现此问题，请注意：非开发者不要启用开发者选项。";
+var TEST_PICTURE = "https://aarc.jowei19.com/api/UserFile/Content?uniqueName=B05CIU8792RNTWBS";
+
+function sendTestText() {
+  onMessage({ data: "t***/" + TEST_TEXT });
+}
+
+function sendTestMarkdown() {
+  onMessage({ data: "m***/" + TEST_MARKDOWN });
+}
+
+function sendTestPicture() {
+  onMessage({ data: "p***/" + TEST_PICTURE });
+}
+
+function openShare() {
+  setClass("mask", "mask on");
+}
+
+function closeShare() {
+  setClass("mask", "mask");
+  togglePad(false);
+}
+
+function togglePad(force) {
+  var pad = el("sharepad");
+  if (!pad) {
+    return;
+  }
+  var isOpen = pad.className.indexOf("on") >= 0;
+  var open = (typeof force === "boolean") ? force : !isOpen;
+  pad.className = open ? "on" : "";
+}
+
+function dotColor(color) {
+  var node = el("sdot");
+  if (node) {
+    node.style.background = color;
+  }
+}
+
+function setHint(text, color) {
+  var node = el("shint");
+  if (!node) {
+    return;
+  }
+  node.style.color = color || "#8a8f92";
+  node.innerHTML = "";
+  node.appendChild(document.createTextNode(text));
+}
+
+function renderCode() {
+  var view = el("codeView");
+  if (!view) {
+    return;
+  }
+  var out = "";
+  for (var i = 0; i < codeChars.length; i++) {
+    out += codeChars[i].plain ? codeChars[i].ch : "*";
+  }
+  view.innerHTML = "";
+  view.appendChild(document.createTextNode(out));
+}
+
+function pushDigit(digit) {
+  if (codeChars.length >= CODE_MAX) {
+    setHint("收件码已满 " + CODE_MAX + " 位", "#7a6a00");
+    return;
+  }
+  var item = { ch: digit, plain: true };
+  codeChars.push(item);
+  setTimeout(function () {
+    item.plain = false;
+    renderCode();
+  }, 1000);
+  renderCode();
+}
+
+function backspace() {
+  if (codeChars.length > 0) {
+    codeChars.pop();
+    renderCode();
+  }
+}
+
+function codeValue() {
+  var out = "";
+  for (var i = 0; i < codeChars.length; i++) {
+    out += codeChars[i].ch;
+  }
+  return out;
+}
+
+function payloadText(payload) {
+  if (typeof payload === "string") {
+    return payload;
+  }
+  if (payload && typeof payload.toString === "function") {
+    try {
+      return payload.toString("utf8");
+    } catch (e) {
+      return payload.toString();
+    }
+  }
+  return "";
+}
+
+function clearWait() {
+  if (waitTimer) {
+    clearTimeout(waitTimer);
+    waitTimer = null;
+  }
+}
+
+function closeClient() {
+  clearWait();
+  if (client) {
+    var old = client;
+    client = null;
+    try {
+      if (typeof old.end === "function") {
+        old.end(true);
+      }
+    } catch (e) {
+    }
+  }
+}
+
+function fail(message) {
+  clearWait();
+  dotColor("#8b2f2f");
+  setHint(message, "#8b2f2f");
+  closeClient();
+}
+
+function connectClient(url, index, topic, content) {
+  var conn = null;
+  try {
+    conn = mqtt.connect(url, {
+      clientId: "textread_" + Math.random().toString(16).slice(2, 10),
+      clean: true,
+      keepalive: 30,
+      connectTimeout: 8000,
+      reconnectPeriod: 0
+    });
+  } catch (e) {
+    onConnectError(e, url, index, topic, content);
+    return;
+  }
+  client = conn;
+  waitTimer = setTimeout(function () {
+    fail("超时，" + topic + " 未回复");
+  }, 15000);
+
+  conn.on("connect", function () {
+    conn.subscribe(topic, { qos: 1 }, function (err) {
+      if (err) {
+        fail("订阅失败：" + (err.message || err));
+        return;
+      }
+      dotColor("#7a6a00");
+      setHint("已订阅 " + topic + "，发送 " + ASK_FLAG);
+      conn.publish(topic, ASK_FLAG, { qos: 1 });
+    });
+  });
+
+  conn.on("message", function (receivedTopic, payload) {
+    var text = payloadText(payload);
+    if (text === ASK_FLAG) {
+      return;
+    }
+    if (trimSpace(text) === OPEN_FLAG) {
+      clearWait();
+      dotColor("#7a6a00");
+      setHint("已放开，正在发送");
+      conn.publish(topic, content, { qos: 1 }, function () {
+        dotColor("#2f6b4f");
+        setHint("已发送到 " + topic);
+        setTimeout(function () {
+          if (client === conn) {
+            closeClient();
+          }
+        }, 1500);
+      });
+    }
+  });
+
+  conn.on("error", function (err) {
+    onConnectError(err, url, index, topic, content);
+  });
+}
+
+function onConnectError(err, url, index, topic, content) {
+  if (client !== null) {
+    try {
+      client.end(true);
+    } catch (e) {
+    }
+    client = null;
+  }
+  if (index + 1 < MQTT_URLS.length) {
+    setHint("换用备用地址", "#7a6a00");
+    connectClient(MQTT_URLS[index + 1], index + 1, topic, content);
+  } else {
+    fail("连接失败：" + (err && err.message ? err.message : "网络不可达"));
+  }
+}
+
+function doSend() {
+  var box = el("shareText");
+  var topic = codeValue();
+  var content = box ? box.value : "";
+  if (topic === "") {
+    setHint("请输入收件码", "#8b2f2f");
+    return;
+  }
+  if (topic.length < CODE_MAX) {
+    setHint("收件码为 " + CODE_MAX + " 位，还差 " + (CODE_MAX - topic.length) + " 位", "#8b2f2f");
+    return;
+  }
+  if (trimSpace(content) === "") {
+    setHint("没有可分享的内容", "#8b2f2f");
+    return;
+  }
+  if (typeof mqtt === "undefined" || mqtt === null) {
+    setHint("收发组件未加载", "#8b2f2f");
+    return;
+  }
+  closeClient();
+  dotColor("#7a6a00");
+  setHint("连接 " + topic + " …");
+  connectClient(MQTT_URLS[0], 0, topic, content);
+}
+
+function selectCopy(text) {
+  var helper = document.createElement("textarea");
+  helper.value = text;
+  helper.setAttribute("style", "position:fixed;left:-9999px;top:0;");
+  document.body.appendChild(helper);
+  helper.select();
+  var ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch (e) {
+    ok = false;
+  }
+  document.body.removeChild(helper);
+  if (ok) {
+    setHint("已复制内容");
+  } else {
+    setHint("复制失败", "#8b2f2f");
+  }
+}
+
+function copyFallback(text) {
+  if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    navigator.clipboard.writeText(text).then(function () {
+      setHint("已复制内容");
+    }, function () {
+      selectCopy(text);
+    });
+  } else {
+    selectCopy(text);
+  }
+}
+
+function systemShare() {
+  var box = el("shareText");
+  var text = box ? box.value : "";
+  if (trimSpace(text) === "") {
+    setHint("没有可分享的内容", "#8b2f2f");
+    return;
+  }
+  if (typeof navigator === "undefined" || typeof navigator.share !== "function") {
+    setHint("当前环境不支持系统分享，已复制内容", "#7a6a00");
+    copyFallback(text);
+    return;
+  }
+  var payload = { text: text };
+  if (typeof navigator.canShare === "function") {
+    var allowed = true;
+    try {
+      allowed = navigator.canShare(payload);
+    } catch (e) {
+      allowed = true;
+    }
+    if (!allowed) {
+      setHint("当前环境不支持系统分享，已复制内容", "#7a6a00");
+      copyFallback(text);
+      return;
+    }
+  }
+  dotColor("#7a6a00");
+  setHint("正在调起系统分享");
+  try {
+    navigator.share(payload).then(function () {
+      dotColor("#2f6b4f");
+      setHint("已通过系统分享发出");
+    }, function (err) {
+      if (err && err.name === "AbortError") {
+        dotColor("#d0d0d0");
+        setHint("已取消系统分享");
+      } else {
+        dotColor("#8b2f2f");
+        setHint("系统分享被浏览器拦截，已复制内容", "#7a6a00");
+        copyFallback(text);
+      }
+    });
+  } catch (e) {
+    dotColor("#8b2f2f");
+    setHint("系统分享调用失败，已复制内容", "#7a6a00");
+    copyFallback(text);
+  }
+}
+
+function stopEvent(event) {
+  if (!event && typeof window.event !== "undefined") {
+    event = window.event;
+  }
+  if (!event) {
+    return;
+  }
+  if (typeof event.stopPropagation === "function") {
+    event.stopPropagation();
+  } else {
+    event.cancelBubble = true;
+  }
+}
+
+function listenEvent(target, name, handler) {
+  if (!target) {
+    return;
+  }
+  if (typeof target.addEventListener !== "undefined") {
+    target.addEventListener(name, handler, false);
+  } else if (typeof target.attachEvent !== "undefined") {
+    target.attachEvent("on" + name, handler);
+  } else {
+    target["on" + name] = handler;
+  }
+}
+
+listenEvent(window, "message", onMessage);
+listenEvent(window, "resize", fitPictureFrame);
+
+listenEvent(el("mask"), "click", function (event) {
+  var ev = event || window.event;
+  var target = ev ? (ev.target || ev.srcElement) : null;
+  if (target === el("mask")) {
+    closeShare();
+  }
+});
+listenEvent(el("sharebox"), "click", stopEvent);
+
+listenEvent(window, "unload", function () {
+  closeClient();
+});
+</script>
+</body>
+</html>
