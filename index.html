@@ -8,7 +8,7 @@
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap">
+<link rel="stylesheet" id="gicons" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap">
 <style>
 * { -webkit-box-sizing: border-box; box-sizing: border-box; }
 html, body { height: 100%; margin: 0; padding: 0; }
@@ -74,6 +74,31 @@ html.night #logo {
 .iconbtn:hover { background: var(--hover); }
 .iconbtn:active { background: var(--active); }
 .iconbtn .ms { font-size: 22px; }
+
+/* ---------- 字体加载进度环 ---------- */
+.fontstat {
+  width: 42px; height: 42px; position: relative;
+  display: -webkit-box; display: -ms-flexbox; display: flex;
+  -webkit-box-align: center; -ms-flex-align: center; align-items: center;
+  -webkit-box-pack: center; -ms-flex-pack: center; justify-content: center;
+  -webkit-transition: opacity .4s; transition: opacity .4s;
+}
+.fontstat svg { display: block; }
+.fontstat circle { fill: none; stroke-width: 2; }
+.fontstat .track { stroke: var(--active); }
+.fontstat .prog {
+  stroke: var(--ink); stroke-linecap: round;
+  -webkit-transform: rotate(-90deg); transform: rotate(-90deg);
+  -webkit-transform-origin: center; transform-origin: center;
+  -webkit-transition: stroke-dashoffset .15s linear; transition: stroke-dashoffset .15s linear;
+}
+.fontstat .ok { display: none; position: absolute; font-size: 20px; color: var(--ink); }
+.fontstat.done svg { display: none; }
+.fontstat.done .ok { display: block; }
+.fontstat.gone { opacity: 0; pointer-events: none; }
+.fontstat.spin svg { -webkit-animation: fs-spin .7s linear infinite; animation: fs-spin .7s linear infinite; }
+@-webkit-keyframes fs-spin { to { -webkit-transform: rotate(360deg); } }
+@keyframes fs-spin { to { transform: rotate(360deg); } }
 
 h3 {
   font-size: 13px; font-weight: 500; color: var(--sub);
@@ -291,6 +316,13 @@ html.night #modal { background: rgba(0,0,0,.62); }
   <div id="bar">
     <img id="logo" src="logo.png" alt="FamilySuper" draggable="false">
     <div class="barbtns">
+      <span class="fontstat" id="fontStat" aria-label="字体加载进度">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+          <circle class="track" cx="10" cy="10" r="8"></circle>
+          <circle class="prog" id="fontProg" cx="10" cy="10" r="8"></circle>
+        </svg>
+        <span class="ms ok">check</span>
+      </span>
       <button class="iconbtn" id="nightBtn" type="button" aria-label="夜间模式"><span class="ms" id="nightIco">dark_mode</span></button>
       <button class="iconbtn" id="setBtn" type="button" aria-label="设置"><span class="ms">settings</span></button>
     </div>
@@ -411,23 +443,131 @@ html.night #modal { background: rgba(0,0,0,.62); }
   });
   dbGet('home-db', 'kv', 'night').then(function (v) { night = !!v; applyNight(); });
 
-  /* ===== 字体：5s 限时加载，成功前保持系统字体，不闪屏 ===== */
-  var fontOK = false, fontDead = false;
+  /* ===== 资产加载：鸿蒙字体 + 谷歌图标，首载后缓存 IndexedDB ===== */
+  var fontOK = false;
   var FONT_FILE = 'HarmonyOS Sans.woff2';
   var FONT_ABS = new URL(FONT_FILE, location.href).href;
-  if (window.FontFace) {
-    try {
-      var ff = new FontFace('HarmonyOS Sans', 'url("' + FONT_FILE + '")');
-      ff.load().then(function (loaded) {
-        if (fontDead) return;
-        document.fonts.add(loaded);
-        fontOK = true;
-        document.documentElement.classList.add('hs');
-        injectAll();
-      }).catch(function () {});
-      setTimeout(function () { fontDead = true; }, 5000);
-    } catch (e) {}
+  var statEl = $('fontStat'), progEl = $('fontProg');
+  var CIRC = 2 * Math.PI * 8;
+  progEl.style.strokeDasharray = CIRC;
+  progEl.style.strokeDashoffset = CIRC;
+  var iconsCSS = ''; /* 处理后的图标 @font-face（blob 地址），供注入 iframe */
+
+  function setProgress(p) {
+    progEl.style.strokeDashoffset = CIRC * (1 - Math.min(1, Math.max(0, p)));
   }
+  function statGone() {
+    statEl.classList.add('gone');
+    setTimeout(function () { statEl.hidden = true; }, 450);
+  }
+  function fontDone() {
+    setProgress(1);
+    statEl.classList.remove('spin');
+    statEl.classList.add('done');
+    setTimeout(statGone, 900);
+  }
+
+  /* 双任务进度跟踪：hs = 鸿蒙字体，ic = 谷歌图标 */
+  var track = { hs: { r: 0, t: 0, done: false }, ic: { r: 0, t: 0, done: false } };
+  function ringUpdate() {
+    var act = [track.hs, track.ic].filter(function (x) { return !x.done; });
+    if (!act.length) { fontDone(); return; }
+    var t = 0, r = 0, unknown = false;
+    act.forEach(function (x) { if (x.t <= 0) unknown = true; t += x.t; r += x.r; });
+    if (unknown) { statEl.classList.add('spin'); }
+    else { statEl.classList.remove('spin'); setProgress(r / t); }
+  }
+  function settle(k) { track[k].done = true; ringUpdate(); }
+
+  /* 流式下载，字节级真实进度，累加计入对应任务 */
+  function streamFetch(url, key) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var total = Number(r.headers.get('Content-Length')) || 0;
+      var base = track[key].r;
+      track[key].t += total;
+      if (!r.body || !r.body.getReader || !total) { ringUpdate(); return r.arrayBuffer(); }
+      var reader = r.body.getReader(), chunks = [], recv = 0;
+      function pump() {
+        return reader.read().then(function (res) {
+          if (res.done) {
+            var buf = new Uint8Array(recv), off = 0;
+            chunks.forEach(function (c) { buf.set(c, off); off += c.length; });
+            return buf.buffer;
+          }
+          chunks.push(res.value);
+          recv += res.value.length;
+          track[key].r = base + recv;
+          ringUpdate();
+          return pump();
+        });
+      }
+      ringUpdate();
+      return pump();
+    });
+  }
+
+  /* --- 鸿蒙字体：缓存优先 --- */
+  function applyHs(buf) {
+    if (!window.FontFace) return Promise.resolve();
+    var ff = new FontFace('HarmonyOS Sans', buf);
+    return ff.load().then(function (loaded) {
+      document.fonts.add(loaded);
+      fontOK = true;
+      document.documentElement.classList.add('hs');
+      injectAll();
+    });
+  }
+  dbGet('home-db', 'kv', 'font:hs').then(function (buf) {
+    if (buf) return applyHs(buf);
+    return streamFetch(FONT_FILE, 'hs').then(function (b) {
+      dbSet('home-db', 'kv', 'font:hs', b);
+      return applyHs(b);
+    });
+  }).catch(function () {}).then(function () { settle('hs'); });
+
+  /* --- 谷歌图标：缓存 CSS + 字体文件，命中后撤掉在线 link --- */
+  var glink = document.getElementById('gicons');
+  function applyIcons(cache) {
+    var css = cache.css;
+    cache.files.forEach(function (f) {
+      var b = URL.createObjectURL(new Blob([f.buf], { type: 'font/woff2' }));
+      css = css.split(f.url).join(b);
+    });
+    iconsCSS = css;
+    var s = document.createElement('style');
+    s.id = 'gicons-cache';
+    s.textContent = css;
+    document.head.appendChild(s);
+    if (glink && glink.parentNode) glink.parentNode.removeChild(glink);
+    injectAll();
+  }
+  dbGet('home-db', 'kv', 'font:icons').then(function (cache) {
+    if (cache && cache.css && cache.files && cache.files.length) {
+      applyIcons(cache);
+      settle('ic');
+      return;
+    }
+    if (!glink) { settle('ic'); return; }
+    fetch(glink.href).then(function (r) {
+      if (!r.ok) throw new Error('HTTP');
+      return r.text();
+    }).then(function (css) {
+      var urls = [], m, re = /url\((https:[^)]+)\)/g;
+      while ((m = re.exec(css))) { if (urls.indexOf(m[1]) < 0) urls.push(m[1]); }
+      if (!urls.length) throw new Error('no font url');
+      var files = [];
+      return urls.reduce(function (p, u) {
+        return p.then(function () {
+          return streamFetch(u, 'ic').then(function (buf) { files.push({ url: u, buf: buf }); });
+        });
+      }, Promise.resolve()).then(function () {
+        var c = { css: css, files: files };
+        dbSet('home-db', 'kv', 'font:icons', c);
+        applyIcons(c);
+      });
+    }).catch(function () { /* 失败保留在线 link */ }).then(function () { settle('ic'); });
+  });
 
   /* ===== 同源 iframe 注入：字体（避开图标类）+ 夜间反色 ===== */
   function inject(fr) {
@@ -448,6 +588,7 @@ html.night #modal { background: rgba(0,0,0,.62); }
       if (fr === quoteFrame) {
         css += 'html,body,#stage{background:transparent !important;}';
       }
+      if (iconsCSS) { css += iconsCSS; }
       s.textContent = css;
     } catch (e) {}
   }
