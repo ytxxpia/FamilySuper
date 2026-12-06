@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>FamilySuper</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap">
+<style>
+* { -webkit-box-sizing: border-box; box-sizing: border-box; }
+html, body { height: 100%; margin: 0; padding: 0; }
+html {
+  color-scheme: light;
+  --bg: #ffffff; --ink: #111111; --text: #222222;
+  --card: #f6f6f7; --surface: #f4f4f5; --hover: #ededef; --active: #e4e4e7;
+  --line: #ebebed; --sub: #8a8a8e; --faint: #a1a1a6; --placeholder: #b9b9bd;
+}
+html.night {
+  color-scheme: dark;
+  --bg: #111111; --ink: #f4f4f5; --text: #e4e4e7;
+  --card: #1c1c1e; --surface: #232326; --hover: #2a2a2e; --active: #333338;
+  --line: #2c2c2e; --sub: #9a9aa0; --faint: #77777c; --placeholder: #5c5c62;
+}
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--ink);
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  font-size: 15px;
+  -webkit-transition: background .18s, color .18s; transition: background .18s, color .18s;
+}
+html.hs body {
+  font-family: "HarmonyOS Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+.ms {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal; font-style: normal; font-size: 20px; line-height: 1;
+  letter-spacing: normal; text-transform: none; display: inline-block;
+  white-space: nowrap; word-wrap: normal; direction: ltr;
+  -webkit-font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  -webkit-user-select: none; user-select: none;
+}
+#app {
+  max-width: 480px; margin: 0 auto;
+  padding: 0 16px calc(36px + env(safe-area-inset-bottom));
+}
+#bar {
+  position: sticky; top: 0; z-index: 10;
+  display: -webkit-box; display: -ms-flexbox; display: flex;
+  -webkit-box-align: center; -ms-flex-align: center; align-items: center;
+  -webkit-box-pack: justify; -ms-flex-pack: justify; justify-content: space-between;
+  height: 60px; background: var(--bg);
+  -webkit-transition: background .18s; transition: background .18s;
+}
+#logo { height: 32px; width: auto; display: block; -webkit-user-drag: none; user-select: none; border-radius: 7px; }
+html.night #logo { -webkit-filter: invert(1) hue-rotate(180deg); filter: invert(1) hue-rotate(180deg); }
+.barbtns { display: -webkit-box; display: -ms-flexbox; display: flex; gap: 2px; }
+.iconbtn {
+  width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--ink); cursor: pointer;
+  display: -webkit-box; display: -ms-flexbox; display: flex;
+  -webkit-box-align: center; -ms-flex-align: center; align-items: center;
+  -webkit-box-pack: center; -ms-flex-pack: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-transition: background .12s; transition: background .12s;
+  text-decoration: none;
+}
+.iconbtn:hover { background: var(--hover); }
+.iconbtn:active { background: var(--active); }
+.iconbtn .ms { font-size: 22px; }
+
+h3 {
+  font-size: 13px; font-weight: 500; color: var(--sub);
+  margin: 22px 0 9px; letter-spacing: .3px;
+  display: -webkit-box; display: -ms-flexbox; display: flex;
+  -webkit-box-align: center; -ms-flex-align: center; align-items: center; gap: 5px;
+}
+h3 .ms { font-size: 15px; color: var(--faint); }
+.card {
+  background: var(--card); border-radius: 14px;
+  -webkit-transition: background .18s; transition: background .18s;
+}
+/* ---------- 推送 ---------- */
+#pushCard {
+  padding: 14px 16px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-transition: background .12s; transition: background .12s;
+}
+#pushCard:active { background: var(--hover); }
+#pushCard .ptag {
+  display: -webkit-box; display: -ms-flexbox; display: flex;
+  -webkit-box-align: center; -ms-flex-align: center; align-items: center; gap: 5px;
+  font-size: 11.5px; color: var(--sub);
+}
+#pushCard .ptag .ms { font-size: 14px; color: var(--faint); }
+#pushCard .ptitle { margin-top: 7px; font-size: 16px; font-weight: 500; line-height: 1.4; color: var(--ink); }
+#pushCard .pwho { margin-top: 5px; font-size: 12.5px; color: var(--sub); }
+#pushCard .pex {
+  margin-top: 6px; font-size: 13px; line-height: 1.6; color: var(--sub);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* ---------- 博客 ---------- */
+#chips {
+  display: -webkit-box; display: -ms-flexbox; display: flex; gap: 8px;
+  overflow-x: auto; padding-bottom: 6px;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+#chips::-webkit-scrollbar { display: none; }
+.chip {
+  -webkit-box-flex: 0; -ms-flex: 0 0 auto; flex: 0 0 auto;
+  height: 38px; padding: 0 15px; border: 0; border-radius: 12px;
+  background: var(--surface); color: var(--ink);
+  font-family: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer;
+  display: -webkit-box; display: -ms-flexbox; display: flex;
+  -webkit-box-align: center; -ms-flex-align: center; align-items: center; gap: 6px;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-transition: background .12s, color .12s; transition: background .12s, color .12s;
+}
+.chip .ms { font-size: 16px; color: var(--faint); }
+.chip:hover { background: var(--hover); }
+.chip.on { background: var(--ink); color: var(--bg); }
+.chip.on .ms { color: var(--bg); }
+#blogStatus { margin: 2px 2px 8px; font-size: 12px; color: var(--faint); min-height: 16px; }
+#blogFrame {
+  display: block; width: 100%; height: 420px; border: 0;
+  border-radius: 14px; background: var(--card);
+}
+
+/* ---------- 跳转卡 ---------- */
+.jump {
+  display: -webkit-box; display: -ms-flexbox; display: flex;
+  -webkit-box-align: center; -ms-flex-align: center; align-items: center; gap: 11px;
+  padding: 15px 16px; text-decoration: none; color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-transition: background .12s; transition: background .12s;
+}
+.jump:active { background: var(--hover); }
+.jump .ms.lead { font-size: 21px; color: var(--ink); }
+.jump .jt { -webkit-box-flex: 1; -ms-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 500; }
+.jump .js { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 400; color: var(--sub); }
+.jump .ms.go { font-size: 18px; color: var(--placeholder); }
+#trio { display: -webkit-box; display: -ms-flexbox; display: flex; gap: 8px; margin-top: 10px; }
+#trio .jump {
+  -webkit-box-flex: 1; -ms-flex: 1 1 0px; flex: 1 1 0; min-width: 0;
+  -webkit-box-orient: vertical; -webkit-box-direction: normal;
+  -ms-flex-direction: column; flex-direction: column;
+  gap: 7px; padding: 16px 6px; text-align: center;
+}
+#trio .jt { font-size: 13.5px; }
+#trio .ms.lead { font-size: 23px; }
+
+/* ---------- Bing 每日一图 ---------- */
+#bingBlock {
+  position: relative; display: block; overflow: hidden;
+  border-radius: 14px; background: var(--card);
+  aspect-ratio: 16 / 9; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#bingImg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; pointer-events: none;
+  -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none;
+  opacity: 0; -webkit-transition: opacity .5s ease; transition: opacity .5s ease;
+}
+#bingImg.ready { opacity: 1; }
+.bing-cap {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 30px 14px 11px;
+  background: linear-gradient(to top, rgba(0,0,0,.66) 0%, rgba(0,0,0,0) 100%);
+  display: -webkit-box; display: -ms-flexbox; display: flex;
+  -webkit-box-align: center; -ms-flex-align: center; align-items: center; gap: 6px;
+  pointer-events: none;
+}
+.bing-cap .ms { font-size: 15px; color: rgba(255,255,255,.85); -webkit-box-flex: 0; -ms-flex: 0 0 auto; flex: 0 0 auto; }
+.bing-cap .cr {
+  font-size: 11.5px; line-height: 1.45; color: rgba(255,255,255,.85);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html.night .bing-cap { display: none; }
+#bingEmpty {
+  position: absolute; inset: 0;
+  display: -webkit-box; display: -ms-flexbox; display: flex;
+  -webkit-box-align: center; -ms-flex-align: center; align-items: center;
+  -webkit-box-pack: center; -ms-flex-pack: center; justify-content: center;
+  color: var(--placeholder); font-size: 12.5px;
+}
+#bingImg.ready ~ #bingEmpty { display: none; }
+
+/* ---------- 每日一句 ---------- */
+#quoteFrame {
+  display: block; width: 100%; aspect-ratio: 16 / 9; border: 0;
+  border-radius: 14px; background: var(--card);
+}
+
+/* ---------- 隐藏的 Bing 数据种子帧 ---------- */
+.seed {
+  position: absolute; left: -9999px; top: 0;
+  width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0;
+}
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar">
+    <img id="logo" src="logo.png" alt="FamilySuper" draggable="false">
+    <div class="barbtns">
+      <button class="iconbtn" id="nightBtn" type="button" aria-label="夜间模式"><span class="ms" id="nightIco">dark_mode</span></button>
+      <a class="iconbtn" href="pages/setting.html" aria-label="设置"><span class="ms">settings</span></a>
+    </div>
+  </div>
+
+  <section id="pushSec" hidden>
+    <h3><span class="ms">notifications</span>推送</h3>
+    <div class="card" id="pushCard" role="button" tabindex="0">
+      <div class="ptag"><span class="ms">push_pin</span><span id="pushTag">最新博客</span></div>
+      <div class="ptitle" id="pushTitle"></div>
+      <div class="pwho" id="pushWho"></div>
+      <div class="pex" id="pushEx"></div>
+    </div>
+  </section>
+
+  <section id="blogSec">
+    <h3><span class="ms">menu_book</span>博客</h3>
+    <div id="chips"></div>
+    <div id="blogStatus"></div>
+    <iframe id="blogFrame" src="text-read.html" title="博客阅读"></iframe>
+  </section>
+
+  <h3><span class="ms">explore</span>发现</h3>
+  <a class="card jump" href="pages/news.html">
+    <span class="ms lead">local_fire_department</span>
+    <span class="jt">知乎热榜<span class="js">实时榜单 · 点击前往</span></span>
+    <span class="ms go">chevron_right</span>
+  </a>
+  <div id="trio">
+    <a class="card jump" href="pages/weather.html">
+      <span class="ms lead">partly_cloudy_day</span><span class="jt">天气</span>
+    </a>
+    <a class="card jump" href="pages/search.html">
+      <span class="ms lead">local_shipping</span><span class="jt">物流</span>
+    </a>
+    <a class="card jump" href="pages/share.html">
+      <span class="ms lead">move_to_inbox</span><span class="jt">接收器</span>
+    </a>
+  </div>
+
+  <h3><span class="ms">image</span>每日一图</h3>
+  <a id="bingBlock" href="pages/bing.html" aria-label="Bing 每日一图">
+    <img id="bingImg" alt="" draggable="false">
+    <div class="bing-cap"><span class="ms">photo_camera</span><span class="cr" id="bingCr"></span></div>
+    <div id="bingEmpty">今日图景加载中</div>
+  </a>
+
+  <h3><span class="ms">format_quote</span>每日一句</h3>
+  <iframe id="quoteFrame" src="pages/great.html" title="每日一句" scrolling="no"></iframe>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var blogFrame = $('blogFrame'), quoteFrame = $('quoteFrame');
+
+  /* ===== IndexedDB 通用 kv ===== */
+  function openDB(name, store) {
+    return new Promise(function (res, rej) {
+      var r = indexedDB.open(name, 1);
+      r.onupgradeneeded = function () {
+        if (!r.result.objectStoreNames.contains(store)) r.result.createObjectStore(store);
+      };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function dbGet(name, store, key) {
+    return openDB(name, store).then(function (d) {
+      return new Promise(function (res) {
+        var q = d.transaction(store, 'readonly').objectStore(store).get(key);
+        q.onsuccess = function () { res(q.result); };
+        q.onerror = function () { res(null); };
+      });
+    }).catch(function () { return null; });
+  }
+  function dbSet(name, store, key, val) {
+    return openDB(name, store).then(function (d) {
+      return new Promise(function (res) {
+        var t = d.transaction(store, 'readwrite');
+        t.objectStore(store).put(val, key);
+        t.oncomplete = function () { res(true); };
+        t.onerror = function () { res(false); };
+        t.onabort = function () { res(false); };
+      });
+    }).catch(function () { return false; });
+  }
+
+  /* ===== 夜间模式 ===== */
+  var night = false;
+  function applyNight() {
+    document.documentElement.classList.toggle('night', night);
+    $('nightIco').textContent = night ? 'light_mode' : 'dark_mode';
+    injectAll();
+  }
+  $('nightBtn').addEventListener('click', function () {
+    night = !night;
+    dbSet('home-db', 'kv', 'night', night);
+    applyNight();
+  });
+  dbGet('home-db', 'kv', 'night').then(function (v) { night = !!v; applyNight(); });
+
+  /* ===== 字体：5s 限时加载，成功前保持系统字体，不闪屏 ===== */
+  var fontOK = false, fontDead = false;
+  var FONT_FILE = 'HarmonyOS Sans.woff2';
+  var FONT_ABS = new URL(FONT_FILE, location.href).href;
+  if (window.FontFace) {
+    try {
+      var ff = new FontFace('HarmonyOS Sans', 'url("' + FONT_FILE + '")');
+      ff.load().then(function (loaded) {
+        if (fontDead) return;
+        document.fonts.add(loaded);
+        fontOK = true;
+        document.documentElement.classList.add('hs');
+        injectAll();
+      }).catch(function () {});
+      setTimeout(function () { fontDead = true; }, 5000);
+    } catch (e) {}
+  }
+
+  /* ===== 同源 iframe 注入：字体（避开图标类）+ 夜间反色 ===== */
+  function inject(fr) {
+    try {
+      var d = fr.contentDocument;
+      if (!d || !d.head) return;
+      var s = d.getElementById('hs-inject');
+      if (!s) { s = d.createElement('style'); s.id = 'hs-inject'; d.head.appendChild(s); }
+      var css = '';
+      if (fontOK) {
+        css += '@font-face{font-family:"HarmonyOS Sans";src:url("' + FONT_ABS + '") format("woff2");font-display:swap;}'
+             + 'body,body *:not(.ms):not(.msr):not(.ic):not(.material-icons){font-family:"HarmonyOS Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif !important;}';
+      }
+      if (night) {
+        css += 'html{filter:invert(1) hue-rotate(180deg);background:#fff;}'
+             + 'img,iframe,video{filter:invert(1) hue-rotate(180deg);}';
+      }
+      s.textContent = css;
+    } catch (e) {}
+  }
+  function injectAll() { inject(blogFrame); inject(quoteFrame); }
+  blogFrame.addEventListener('load', function () { inject(blogFrame); });
+  quoteFrame.addEventListener('load', function () { inject(quoteFrame); });
+
+  /* ===== 博客：list.txt 索引 → 作者芯片 → m 前缀帧投递 ===== */
+  var entries = [], frameReady = false, pending = null, pushPick = null;
+
+  function deliver(text) {
+    if (!frameReady) { pending = text; return; }
+    try { blogFrame.contentWindow.postMessage(text, '*'); } catch (e) {}
+  }
+  blogFrame.addEventListener('load', function () {
+    frameReady = true;
+    if (pending) { var p = pending; pending = null; deliver(p); }
+  });
+
+  function parseList(txt) {
+    var out = [];
+    String(txt).split(/\r?\n/).forEach(function (line) {
+      var m = line.match(/^\s*\[([^\]]+)\]\(([^)\s]+)\)\s*$/);
+      if (m) out.push({ author: m[1], id: m[2] });
+    });
+    return out;
+  }
+
+  function renderChips() {
+    var box = $('chips');
+    box.innerHTML = '';
+    entries.forEach(function (en) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.dataset.id = en.id;
+      var ic = document.createElement('span'); ic.className = 'ms'; ic.textContent = 'article';
+      var tx = document.createElement('span'); tx.textContent = en.author + ' · ' + en.id;
+      b.appendChild(ic); b.appendChild(tx);
+      b.addEventListener('click', function () { loadArticle(en, true); });
+      box.appendChild(b);
+    });
+  }
+  function setActive(id) {
+    var chips = $('chips').children;
+    for (var i = 0; i < chips.length; i++) {
+      chips[i].classList.toggle('on', chips[i].dataset.id === id);
+    }
+  }
+
+  function addView(author) {
+    dbGet('home-db', 'kv', 'views').then(function (v) {
+      v = v || {};
+      v[author] = (v[author] || 0) + 1;
+      dbSet('home-db', 'kv', 'views', v);
+    });
+  }
+
+  function loadArticle(en, count) {
+    $('blogStatus').textContent = '加载中 · ' + en.author;
+    fetch('blog/' + en.id + '.md', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function (md) {
+        deliver('m***/' + md);
+        setActive(en.id);
+        $('blogStatus').textContent = en.author + ' · ' + en.id + '.md';
+        if (count) addView(en.author);
+      })
+      .catch(function () { $('blogStatus').textContent = '文章加载失败 · ' + en.id + '.md'; });
+  }
+
+  /* ===== 推送：settings-db 开关 + 常看作者统计 ===== */
+  function mdTitle(md) {
+    var m = md.match(/^#\s+(.+)$/m);
+    if (m) return m[1].trim();
+    var lines = md.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var s = lines[i].replace(/[#>*`\-\[\]]/g, '').trim();
+      if (s) return s;
+    }
+    return '（无标题）';
+  }
+  function mdExcerpt(md) {
+    var lines = md.split(/\r?\n/), head = true;
+    for (var i = 0; i < lines.length; i++) {
+      var s = lines[i].replace(/[#>*`\[\]]/g, '').trim();
+      if (!s) continue;
+      if (/^#/.test(lines[i])) { head = false; continue; }
+      if (!head || !/^#/.test(lines[i])) return s;
+    }
+    return '';
+  }
+
+  function buildPush() {
+    dbGet('settings-db', 'settings', 'main').then(function (cfg) {
+      var pushStream = (cfg && 'pushStream' in cfg) ? !!cfg.pushStream : true;
+      var precise = (cfg && 'precisePush' in cfg) ? !!cfg.precisePush : true;
+      if (!pushStream || !entries.length) { $('pushSec').hidden = true; return; }
+      dbGet('home-db', 'kv', 'views').then(function (views) {
+        var pick = entries[0], tag = '最新博客';
+        if (precise && views) {
+          var best = null, bn = 0;
+          for (var k in views) { if (views[k] > bn) { bn = views[k]; best = k; } }
+          if (best) {
+            for (var i = 0; i < entries.length; i++) {
+              if (entries[i].author === best) { pick = entries[i]; tag = '常看作者 · ' + best; break; }
+            }
+          }
+        }
+        pushPick = pick;
+        fetch('blog/' + pick.id + '.md', { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('HTTP'); return r.text(); })
+          .then(function (md) {
+            $('pushTag').textContent = tag;
+            $('pushTitle').textContent = mdTitle(md);
+            $('pushWho').textContent = pick.author + ' · ' + pick.id + '.md';
+            $('pushEx').textContent = mdExcerpt(md);
+            $('pushSec').hidden = false;
+          })
+          .catch(function () { $('pushSec').hidden = true; });
+      });
+    });
+  }
+  function openPush() {
+    if (!pushPick) return;
+    loadArticle(pushPick, true);
+    $('blogSec').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('pushCard').addEventListener('click', openPush);
+  $('pushCard').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPush(); }
+  });
+  window.addEventListener('focus', buildPush);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) buildPush();
+  });
+
+  /* ===== 博客目录启动 ===== */
+  fetch('blog/list.txt', { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(function (txt) {
+      entries = parseList(txt);
+      renderChips();
+      if (entries.length) loadArticle(entries[0], false);
+      else $('blogStatus').textContent = '博客目录为空';
+      buildPush();
+    })
+    .catch(function () { $('blogStatus').textContent = '博客目录加载失败 · blog/list.txt'; });
+
+  /* ===== Bing 每日一图：同源缓存 + 隐藏种子帧，全部相对路径 ===== */
+  var bingSig = '';
+  function crOnly(s) {
+    s = String(s == null ? '' : s);
+    var m = s.match(/[（(]([^()（）]*©[^()（）]*)[)）]/);
+    if (m) return m[1].trim();
+    var i = s.indexOf('©');
+    return i >= 0 ? s.slice(i).trim() : s.trim();
+  }
+  function readBingCache() {
+    try {
+      var c = JSON.parse(localStorage.getItem('bingwp_v6') || 'null');
+      if (c && c.items && c.items.length) return c.items;
+    } catch (e) {}
+    return null;
+  }
+  function paintBing(items) {
+    var it = items[0];
+    if (!it || !it.url) return;
+    var sig = it.ymd + '|' + it.url;
+    if (sig === bingSig) return;
+    bingSig = sig;
+    var img = $('bingImg');
+    img.onload = function () { img.classList.add('ready'); };
+    img.src = it.url;
+    if (img.complete && img.naturalWidth) img.classList.add('ready');
+    $('bingCr').textContent = crOnly(it.cr);
+  }
+  var cachedItems = readBingCache();
+  if (cachedItems) paintBing(cachedItems);
+
+  var seed = document.createElement('iframe');
+  seed.className = 'seed';
+  seed.src = 'pages/bing.html';
+  seed.setAttribute('aria-hidden', 'true');
+  seed.tabIndex = -1;
+  document.body.appendChild(seed);
+  var tries = 0;
+  var poll = setInterval(function () {
+    tries++;
+    var items = readBingCache();
+    if (items) paintBing(items);
+    if ((bingSig && tries >= 3) || tries >= 25) {
+      clearInterval(poll);
+      setTimeout(function () { if (seed.parentNode) seed.parentNode.removeChild(seed); }, 1500);
+    }
+  }, 800);
+
+  /* 禁用长按保存 / 右键 / 拖拽 */
+  ['contextmenu', 'dragstart', 'selectstart'].forEach(function (t) {
+    $('bingBlock').addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+  });
+})();
+</script>
+</body>
+</html>
